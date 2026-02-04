@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prefix Challenge: Unit 4</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #e67e22; --success: #2ecc71; --error: #e74c3c; --warning: #f1c40f; }
+        body { 
+            font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)), 
+                        url('https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover; background-position: center; color: white;
+        }
+        .quiz-container { 
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px);
+            padding: 30px; border-radius: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            width: 95%; max-width: 800px; text-align: center; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .sentence-area { font-size: 1.2rem; margin-bottom: 25px; min-height: 50px; line-height: 1.4; }
+        /* Grid for all 10 words */
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 0.95rem;
+            transition: all 0.2s; font-family: 'Poppins', sans-serif;
+        }
+        .option-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+        .option-btn.correct { background: var(--success) !important; border-color: var(--success); font-weight: bold; }
+        .option-btn.wrong { background: var(--error) !important; border-color: var(--error); opacity: 0.8; }
+        .hidden { display: none; }
+        
+        #next-btn, #start-btn { 
+            margin-top: 25px; padding: 12px 50px; background: var(--primary); color: white;
+            border: none; border-radius: 50px; cursor: pointer; font-weight: 600; font-size: 1.1rem; width: 100%;
+        }
+        
+        /* Reactive Progress Bar */
+        #progress-container { width: 100%; height: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-bottom: 20px; overflow: hidden; display: flex; }
+        .progress-segment { height: 100%; flex-grow: 1; border-right: 1px solid rgba(0,0,0,0.2); background: rgba(255,255,255,0.05); transition: background 0.4s; }
+        .seg-correct { background: var(--success) !important; }
+        .seg-wrong { background: var(--error) !important; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="start-screen">
+        <h2>Prefix Mastery Quiz</h2>
+        <p style="opacity:0.8; margin-bottom:20px;">Unit 4: 10 Options Challenge</p>
+        <input type="text" id="student-name" placeholder="Full Name" style="background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.2); border-radius: 15px; color: white; padding: 15px; margin-bottom: 15px; width: 100%; text-align: center; box-sizing: border-box;">
+        <button id="start-btn" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="main-quiz" class="hidden">
+        <div id="progress-container">
+            <div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div>
+            <div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div><div class="progress-segment"></div>
+        </div>
+        <div class="sentence-area" id="sentence-display"></div>
+        <div class="options-grid" id="options-display"></div>
+        <button id="next-btn" class="hidden" onclick="nextQuestion()">Next Question →</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2 id="result-text"></h2>
+        <div id="score-display" style="font-size: 4.5rem; color: var(--warning); margin: 20px 0;"></div>
+        <button id="start-btn" onclick="location.reload()">Restart</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjaoBxGbsuMNHNvenbb_3wAw1XKuGLHSFoSHbvT3NL0zAkFbWSppPQVyYLxjTxCJFp/exec";
+    const allWords = ["rearrange", "reappeared", "misbehave", "misunderstood", "inconvenient", "overpriced", "overspend", "replace", "inactive", "misjudge"];
+
+    const questionBank = [
+        { s: "If you can’t make the meeting on Monday morning, you’ll just have to _______ it.", ans: "rearrange" },
+        { s: "Agatha Christie _______ ten days after going missing in 1926.", ans: "reappeared" },
+        { s: "He has probably _______ me. I told him I would come at 5 o’clock.", ans: "misunderstood" },
+        { s: "If you _______ again, I will call your parents!", ans: "misbehave" },
+        { s: "You must have _______ the directions; this is the wrong part of town.", ans: "misunderstood" },
+        { s: "Our flight was cancelled, which was extremely _______.", ans: "inconvenient" },
+        { s: "That restaurant is very _______; $50 for a burger is too much.", ans: "overpriced" },
+        { s: "We have a limit, so please try not to _______.", ans: "overspend" },
+        { s: "The window is cracked; we must _______ it.", ans: "replace" },
+        { s: "He hasn't logged in for a year, so the account is _______.", ans: "inactive" },
+        { s: "I think I _______ him; he is actually very nice.", ans: "misjudge" },
+        { s: "The cat _______ at the door after being away for a week.", ans: "reappeared" },
+        { s: "Can we _______ the interview for another time?", ans: "rearrange" },
+        { s: "Stop _______ and sit down quietly!", ans: "misbehave" },
+        { s: "I _______ the instructions and did the wrong exercise.", ans: "misunderstood" },
+        { s: "Living far from a station is very _______.", ans: "inconvenient" },
+        { s: "The tickets were _______ so I didn't buy any.", ans: "overpriced" },
+        { s: "Don't _______ on things you don't really need.", ans: "overspend" },
+        { s: "We need to _______ the old batteries.", ans: "replace" },
+        { s: "During the winter, many animals become _______.", ans: "inactive" }
+    ];
+
+    // Expand to 60 items
+    while(questionBank.length < 60) {
+        questionBank.push({...questionBank[Math.floor(Math.random()*20)]});
+    }
+
+    let currentQ = 0, score = 0, quizData = [], studentName = "", mistakes = [];
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'correct') {
+            osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+        } else {
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.2);
+        }
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+        osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function startQuiz() {
+        studentName = document.getElementById('student-name').value.trim();
+        if (!studentName) return alert("Enter Name");
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('main-quiz').classList.remove('hidden');
+        quizData = questionBank.sort(() => 0.5 - Math.random()).slice(0, 10);
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = quizData[currentQ];
+        document.getElementById('sentence-display').innerText = q.s;
+        document.getElementById('next-btn').classList.add('hidden');
+        const optionsDisplay = document.getElementById('options-display');
+        optionsDisplay.innerHTML = "";
+
+        allWords.forEach(word => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = word;
+            btn.onclick = () => checkAnswer(btn, word, q.ans);
+            optionsDisplay.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        const buttons = document.querySelectorAll('.option-btn');
+        const segments = document.querySelectorAll('.progress-segment');
+        buttons.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            score++;
+            btn.classList.add('correct');
+            segments[currentQ].classList.add('seg-correct');
+            playSound('correct');
+        } else {
+            btn.classList.add('wrong');
+            buttons.forEach(b => { if(b.innerText === correct) b.classList.add('correct'); });
+            segments[currentQ].classList.add('seg-wrong');
+            mistakes.push(`Q${currentQ+1}: ${correct} (User: ${selected})`);
+            playSound('wrong');
+        }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < 10) loadQuestion(); else finishQuiz();
+    }
+
+    function finishQuiz() {
+        const percent = (score / 10) * 100;
+        const payload = { name: studentName, score: score + " / 10", percentage: percent + "%", mistakes: mistakes.join(" // ") };
+        fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+        document.getElementById('main-quiz').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('result-text').innerText = studentName + ", Attempt Finished!";
+        document.getElementById('score-display').innerText = percent + "%";
+    }
+</script>
+</body>
+</html>
